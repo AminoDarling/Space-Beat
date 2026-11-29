@@ -217,6 +217,20 @@ button.sel:not(.card){box-shadow:0 0 18px rgba(255,77,141,.8);animation:selbtn 1
 @media (max-width:700px){canvas{min-height:400px}.card{padding:10px 6px}.pic{transform:scale(.8)}.cards{gap:8px}}
 @media (prefers-reduced-motion:reduce){.logo span,.eq i,.fl,.hello span,.ttl span,.stg,.step,.wipe i,.mn,.card::after,.card::before,button.sel:not(.card),.pic *,.meter i,#play::before,#play::after{animation:none!important}}
 </style>
+<style id="app-fullscreen">
+html,body{height:100%;width:100%;overflow:hidden;overscroll-behavior:none}
+body{display:block;-webkit-tap-highlight-color:transparent}
+.wrap{width:100%!important;max-width:none!important;height:100%;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));display:flex;flex-direction:column}
+.hud{margin-bottom:6px;flex:none}
+.hud div{padding:4px 10px}
+.hud b{font-size:18px}
+.lifebar{flex:none}
+.stage{flex:1 1 0;min-height:0;position:relative;border-radius:12px}
+.stage canvas#cv{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto!important;min-height:0!important}
+body,html{background:#0b0b10!important}
+.lifebar{margin:0 0 6px!important}
+.key{flex:none;margin:6px auto 0!important;padding:7px!important;width:min(520px,60%)!important}
+</style>
 </head>
 <body>
 <main class="wrap">
