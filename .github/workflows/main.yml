@@ -16,8 +16,85 @@ jobs:
           java-version: 17
       - run: npm install
       - run: npx cap add android
-      - name: Lock to landscape
-        run: sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' android/app/src/main/AndroidManifest.xml
+
+      - name: Game category + landscape
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application /<application android:isGame="true" android:appCategory="game" /' $M
+          sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' $M
+
+      - name: Fullscreen immersive mode
+        run: |
+          cat > android/app/src/main/java/com/spacebeat/app/MainActivity.java <<'JAVA'
+          package com.spacebeat.app;
+
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              if (Build.VERSION.SDK_INT >= 28) {
+                getWindow().getAttributes().layoutInDisplayCutoutMode =
+                  WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+              }
+              hideBars();
+            }
+            @Override
+            public void onWindowFocusChanged(boolean hasFocus) {
+              super.onWindowFocusChanged(hasFocus);
+              if (hasFocus) hideBars();
+            }
+            private void hideBars() {
+              WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+              WindowInsetsControllerCompat c =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+              c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+              c.hide(WindowInsetsCompat.Type.systemBars());
+            }
+          }
+          JAVA
+
+      - name: Make app icon
+        run: |
+          python3 - <<'PY'
+          import zlib, struct, os
+          def png(path, n):
+              rows = []
+              bars = [(0.16,0.42,(255,77,141)),(0.30,0.64,(77,225,255)),(0.44,0.80,(255,228,94)),(0.58,0.56,(77,255,154)),(0.72,0.70,(255,77,141))]
+              bw = 0.10
+              for y in range(n):
+                  row = bytearray([0])
+                  fy = y / n
+                  for x in range(n):
+                      fx = x / n
+                      t = fy
+                      r, g, b = int(23 - 12*t), int(20 - 9*t), int(47 - 31*t)
+                      for cx, h, col in bars:
+                          if cx <= fx < cx + bw and 0.85 - h < fy < 0.85:
+                              k = 0.55 + 0.45 * (fy - (0.85 - h)) / h
+                              r, g, b = [int(c * k) for c in col]
+                      row += bytes((r, g, b, 255))
+                  rows.append(bytes(row))
+              raw = b''.join(rows)
+              def chunk(t, d):
+                  c = struct.pack('>I', len(d)) + t + d
+                  return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+              data = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b'')
+              open(path, 'wb').write(data)
+          base = 'android/app/src/main/res'
+          for d, n in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+              for name in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'):
+                  png(f'{base}/mipmap-{d}/{name}', n)
+          PY
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+
       - run: npx cap sync android
       - name: Build debug APK
         working-directory: android
